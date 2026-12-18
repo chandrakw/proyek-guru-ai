@@ -40,7 +40,7 @@
   <nav class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6" id="menu">
     <button data-mode="soal" class="menu-btn bg-white border-2 border-blue-600 rounded-2xl p-4 text-left shadow-sm hover:shadow">
       <div class="text-2xl">🧮</div><div class="font-bold mt-1">Pecahkan Soal</div>
-      <div class="text-xs text-slate-500">Foto soal Matematika &amp; Fisika</div>
+      <div class="text-xs text-slate-500">Foto soal semua mapel, SD–kuliah</div>
     </button>
     <button data-mode="rangkuman" class="menu-btn bg-white border-2 border-transparent rounded-2xl p-4 text-left shadow-sm hover:shadow">
       <div class="text-2xl">📖</div><div class="font-bold mt-1">Buat Rangkuman</div>
@@ -83,12 +83,21 @@
   <!-- Panel buat soal -->
   <section id="panel-soal" class="bg-white rounded-2xl shadow p-5 hidden">
     <h2 class="font-bold text-lg mb-1">Pembuat Soal &amp; Materi Ajar</h2>
-    <p class="text-sm text-slate-500 mb-4">Isi kebutuhan kelas, AI membuatkan ringkasan materi, soal latihan, kunci jawaban, dan pembahasan.</p>
+    <p class="text-sm text-slate-500 mb-4">Semua jenjang: SD, SMP, SMA, SMK, sampai kuliah. Isi kebutuhan kelas, AI membuatkan ringkasan materi, soal latihan, kunci jawaban, dan pembahasan sesuai jenjangnya.</p>
     <form id="form-soal" class="grid sm:grid-cols-2 gap-4">
       <label class="block"><span class="text-sm font-semibold">Mata pelajaran</span>
         <input id="f-mapel" required placeholder="cth. Matematika" class="mt-1 w-full border rounded-xl px-3 py-2.5"></label>
-      <label class="block"><span class="text-sm font-semibold">Kelas</span>
-        <input id="f-kelas" required placeholder="cth. 5 SD / 8 SMP / 10 SMA" class="mt-1 w-full border rounded-xl px-3 py-2.5"></label>
+      <label class="block"><span class="text-sm font-semibold">Jenjang</span>
+        <select id="f-jenjang" class="mt-1 w-full border rounded-xl px-3 py-2.5">
+          <option value="SD">SD / MI</option>
+          <option value="SMP">SMP / MTs</option>
+          <option value="SMA">SMA / MA</option>
+          <option value="SMK">SMK</option>
+          <option value="Kuliah">Kuliah (D3/S1/S2)</option>
+          <option value="Umum">Umum / kursus</option>
+        </select></label>
+      <label class="block"><span class="text-sm font-semibold">Kelas / semester</span>
+        <input id="f-kelas" required placeholder="cth. kelas 5 / kelas 11 / semester 3" class="mt-1 w-full border rounded-xl px-3 py-2.5"></label>
       <label class="block sm:col-span-2"><span class="text-sm font-semibold">Topik / materi</span>
         <input id="f-topik" required placeholder="cth. Pecahan senilai dan operasi hitung pecahan" class="mt-1 w-full border rounded-xl px-3 py-2.5"></label>
       <label class="block"><span class="text-sm font-semibold">Jumlah soal</span>
@@ -131,7 +140,7 @@
 
 <script>
 const MODES = {
-  "soal":      { judul: "Pecahkan Soal", desc: "Ambil foto soal Matematika atau Fisika, AI akan menyelesaikannya langkah demi langkah." },
+  "soal":      { judul: "Pecahkan Soal", desc: "Ambil foto soal apa pun (SD sampai kuliah), AI akan menyelesaikannya langkah demi langkah." },
   "rangkuman": { judul: "Buat Rangkuman", desc: "Foto halaman buku, AI akan mengambil intisarinya." },
   "inggris":   { judul: "Alat Bahasa Inggris", desc: "Foto teks bahasa Inggris, AI akan menerjemahkan dan menjelaskannya." },
 };
@@ -231,7 +240,7 @@ $("form-soal").addEventListener("submit", (e) => {
   e.preventDefault();
   panggilAI({
     mode: "buat-soal",
-    mapel: $("f-mapel").value, kelas: $("f-kelas").value, topik: $("f-topik").value,
+    mapel: $("f-mapel").value, jenjang: $("f-jenjang").value, kelas: $("f-kelas").value, topik: $("f-topik").value,
     jumlah: $("f-jumlah").value, jenis: $("f-jenis").value,
     tingkat: $("f-tingkat").value, materi: $("f-materi").value,
   });

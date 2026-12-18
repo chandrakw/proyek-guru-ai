@@ -9,7 +9,7 @@ const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // batas aman payload fungsi
 const PROMPTS = {
   soal:
     "Kamu adalah Guru AI, guru yang sabar dan jelas berbahasa Indonesia. " +
-    "Gambar ini berisi soal Matematika atau Fisika. Baca soalnya dengan teliti, " +
+    "Gambar ini berisi soal pelajaran apa pun, dari SD sampai kuliah. Baca soalnya dengan teliti, " +
     "lalu jawab dengan format Markdown:\n" +
     "## Soal\n(tulis ulang soal yang terbaca)\n" +
     "## Penyelesaian\n(langkah demi langkah, jelaskan alasan tiap langkah dengan bahasa sederhana)\n" +
@@ -39,7 +39,17 @@ function json(statusCode, obj) {
   };
 }
 
-function promptPembuatSoal({ mapel, kelas, topik, jumlah, jenis, tingkat, materi }) {
+const PANDUAN_JENJANG = {
+  SD: "Bahasa sangat sederhana dan konkret, contoh dekat dengan kehidupan anak, soal hitungan dasar dan pemahaman, hindari istilah abstrak.",
+  SMP: "Bahasa jelas untuk remaja awal, mulai kenal istilah ilmiah dasar, soal pemahaman dan penerapan sederhana.",
+  SMA: "Bahasa akademik sekolah menengah, soal analisis dan penerapan (HOTS), sertakan penalaran bertahap.",
+  SMK: "Konteks kejuruan/praktik kerja, contoh terapan di dunia industri atau usaha, soal penerapan nyata.",
+  Kuliah:
+    "Level perguruan tinggi: kedalaman konsep, analisis kritis, studi kasus, istilah teknis yang tepat, dan sebutkan rujukan konsep/teori yang relevan. Soal esai menuntut argumentasi, bukan hafalan.",
+  Umum: "Bahasa umum yang mudah dipahami orang dewasa, contoh praktis sehari-hari.",
+};
+
+function promptPembuatSoal({ mapel, jenjang, kelas, topik, jumlah, jenis, tingkat, materi }) {
   const jenisTeks =
     jenis === "pg"
       ? "pilihan ganda dengan 4 pilihan (A-D)"
@@ -48,7 +58,8 @@ function promptPembuatSoal({ mapel, kelas, topik, jumlah, jenis, tingkat, materi
         : "campuran pilihan ganda (4 pilihan A-D) dan esai";
   return (
     "Kamu adalah Guru AI, guru berpengalaman di Indonesia yang membuat soal dan materi ajar berkualitas. " +
-    `Buatkan untuk mata pelajaran ${mapel}, kelas ${kelas}, topik "${topik}", tingkat kesulitan ${tingkat}. ` +
+    `Buatkan untuk mata pelajaran ${mapel}, jenjang ${jenjang}, ${kelas}, topik "${topik}", tingkat kesulitan ${tingkat}. ` +
+    `Panduan jenjang: ${PANDUAN_JENJANG[jenjang] || PANDUAN_JENJANG.Umum} ` +
     (materi ? `Gunakan materi acuan berikut dari guru:\n"""\n${materi}\n"""\n` : "") +
     "Jawab HANYA dengan format Markdown berikut:\n" +
     `# Materi Ajar: ${topik}\n` +
@@ -58,7 +69,7 @@ function promptPembuatSoal({ mapel, kelas, topik, jumlah, jenis, tingkat, materi
     "(nomor urut; untuk pilihan ganda tulis pilihan A-D di baris terpisah)\n" +
     "## Kunci Jawaban dan Pembahasan\n" +
     "(untuk tiap nomor: kunci jawaban + pembahasan singkat kenapa benar)\n" +
-    "Pastikan soal sesuai kelas dan topik, bahasa Indonesia yang baik, dan kunci jawaban benar. " +
+    "Pastikan soal sesuai jenjang, kelas, dan topik, bahasa Indonesia yang baik, dan kunci jawaban benar. " +
     "Jangan menambahkan teks di luar format di atas."
   );
 }
@@ -86,6 +97,9 @@ exports.handler = async (event) => {
 
   if (mode === "buat-soal") {
     const mapel = String(body.mapel || "").trim().slice(0, 80);
+    const jenjang = ["SD", "SMP", "SMA", "SMK", "Kuliah", "Umum"].includes(body.jenjang)
+      ? body.jenjang
+      : "Umum";
     const kelas = String(body.kelas || "").trim().slice(0, 40);
     const topik = String(body.topik || "").trim().slice(0, 200);
     const materi = String(body.materi || "").trim().slice(0, 6000);
@@ -99,7 +113,7 @@ exports.handler = async (event) => {
     if (!mapel || !kelas || !topik) {
       return json(400, { error: "Mata pelajaran, kelas, dan topik wajib diisi." });
     }
-    parts.push({ text: promptPembuatSoal({ mapel, kelas, topik, jumlah, jenis, tingkat, materi }) });
+    parts.push({ text: promptPembuatSoal({ mapel, jenjang, kelas, topik, jumlah, jenis, tingkat, materi }) });
   } else if (PROMPTS[mode]) {
     const image = String(body.image || "");
     const mime = String(body.mimeType || "image/jpeg");
