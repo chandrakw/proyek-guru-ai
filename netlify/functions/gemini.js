@@ -223,7 +223,7 @@ exports.handler = async (event) => {
           "Kamu pemeriksa jawaban soal. Berikut jawaban pertama Guru AI untuk sebuah soal hitungan/rumus:\n\n" +
           hasil.text +
           "\n\nPeriksa dengan teliti: salinan soal, tiap langkah hitung, dan masukkan jawaban akhir kembali ke soal/persamaan asal. " +
-          "Bila ada yang salah, perbaiki diam-diam. Keluarkan HANYA jawaban final dengan format yang sama persis (## Soal, ## Cara Mengerjakan cerita perumpamaan berlanjut tiap langkah maksimal 5 langkah, ## Jawaban Akhir, ## Cek Lagi substitusi ke soal asal), tanpa menyebut pemeriksaan, tanpa keraguan, tanpa koreksi diri.",
+          "Bila jawaban pertama SUDAH BENAR, keluarkan jawaban itu apa adanya tanpa mengubah cara/langkahnya. Bila ada yang salah, perbaiki HANYA bagian yang salah dengan cara yang sama, jangan mengganti metode/cara lain. Hasil cek inilah jawaban pasti/kunci yang tampil. Keluarkan HANYA jawaban final dengan format yang sama persis (## Soal, ## Cara Mengerjakan cerita perumpamaan berlanjut tiap langkah maksimal 5 langkah, ## Jawaban Akhir, ## Cek Lagi substitusi ke soal asal), tanpa menyebut pemeriksaan, tanpa keraguan, tanpa koreksi diri.",
       },
     ], 8000, [MODEL_CADANGAN, MODEL]);
     if (!cek.error && cek.text.trim()) return json(200, { text: cek.text });
