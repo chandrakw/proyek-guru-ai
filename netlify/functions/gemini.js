@@ -15,10 +15,10 @@ const PROMPTS = {
     "SEBELUM menulis jawaban: hitung sampai selesai dalam hati, periksa jawabanmu menjawab PERSIS yang ditanya (bukan nilai antara), " +
     "dan bila ada pilihan A-E jawaban akhir WAJIB sama dengan salah satu pilihan; bila tidak sama, hitung ulang. " +
     "Jawab SINGKAT dan mudah dimengerti anak, langsung ke tata caranya TANPA contoh soal lain. " +
-    "Pakai PERUMPAMAAN benda akrab untuk konsep sulit (mis. logaritma/variabel = kotak misteri, persamaan = timbangan, pecahan = potongan pizza). " +
+    "Pakai PERUMPAMAAN benda akrab untuk konsep sulit (mis. logaritma/variabel = kotak misteri, persamaan = timbangan, pecahan = potongan pizza) dan jadikan CERITA yang berjalan terus: perumpamaan yang sama dipakai konsisten di SETIAP langkah, bukan hanya di awal. Setiap operasi diceritakan sebagai tindakan pada bendanya (kotak diambil/dibuka, timbangan digandakan/dikurangi, pizza dipotong/dibagi, benda dipindah), hitungannya menyatu di dalam cerita. " +
     "Boleh tambah diagram teks/tabel sangat sederhana bila benar-benar membantu. Format Markdown:\n" +
     "## Soal\n(tulis ulang soal yang terbaca, singkat)\n" +
-    "## Cara Mengerjakan\n(maksimal 5 langkah bernomor, satu langkah satu-dua baris pendek, mulai dengan perumpamaannya, kata penting **ditebalkan**)\n" +
+    "## Cara Mengerjakan\n(maksimal 5 langkah bernomor berbentuk cerita perumpamaan yang berlanjut tiap langkah, satu langkah satu-dua baris pendek, kata penting **ditebalkan**)\n" +
     "## Jawaban Akhir\n(**tebalkan** jawaban akhirnya beserta huruf pilihannya bila ada, sertakan satuan bila ada)\n" +
     "## Cek Lagi\n(satu baris pendek membuktikan jawaban masuk akal dan menjawab yang ditanya)\n" +
     "Jangan bertele-tele, jangan mengulang penjelasan. Jika gambar tidak terbaca atau bukan soal, katakan dengan jujur dan minta foto yang lebih jelas. Jangan mengarang.",
@@ -79,7 +79,7 @@ function promptPembuatSoal({ mapel, jenjang, kelas, topik, jumlah, jenis, tingka
     `## Soal Latihan (${jumlah} soal ${jenisTeks})\n` +
     "(nomor urut; untuk pilihan ganda tulis pilihan A-D di baris terpisah)\n" +
     "## Kunci Jawaban dan Cara Penyelesaian\n" +
-    "(untuk tiap nomor: kunci jawaban + CARA penyelesaian SINGKAT maksimal 4 langkah pendek yang bisa diikuti siswa sendiri, pakai PERUMPAMAAN benda akrab untuk konsep sulit, tanpa contoh soal lain; sebut rumus yang dipakai dan kenapa jawaban itu benar secara ringkas)\n" +
+    "(untuk tiap nomor: kunci jawaban + CARA penyelesaian SINGKAT maksimal 4 langkah pendek yang bisa diikuti siswa sendiri, pakai PERUMPAMAAN benda akrab yang jadi CERITA berlanjut di setiap langkah (benda yang sama, tiap operasi diceritakan sebagai tindakan pada bendanya), tanpa contoh soal lain; sebut rumus yang dipakai dan kenapa jawaban itu benar secara ringkas)\n" +
     "Pastikan soal sesuai jenjang, kelas, dan topik, bahasa Indonesia yang baik, dan kunci jawaban benar. " +
     "Untuk soal hitungan: hitung dulu sampai selesai, baru tentukan kunci; kunci WAJIB sama dengan hasil hitungan dan salah satu pilihan yang tersedia. " +
     "Periksa ulang tiap kunci sebelum menulis jawaban akhir; jangan menulis catatan koreksi diri. " +
