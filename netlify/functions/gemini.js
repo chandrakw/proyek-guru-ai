@@ -3,7 +3,8 @@
 // (Site settings > Environment variables di Netlify). Key tidak pernah
 // dikirim ke browser dan tidak ditulis di kode/repo.
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash"; // pintar, kuota kecil
+const MODEL_CADANGAN = process.env.GEMINI_MODEL_CADANGAN || "gemini-3.5-flash-lite"; // kuota 500/hari
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // batas aman payload fungsi
 
 const PROMPTS = {
@@ -168,11 +169,13 @@ exports.handler = async (event) => {
     generationConfig: { temperature: 0.4, maxOutputTokens: 8192 },
   });
   let terakhir = "";
+  let modelAktif = MODEL;
   // Coba ulang otomatis maks 3x untuk gangguan sesaat (model sibuk/kuota per menit).
+  // Kuota model pintar habis (429) -> turun ke model cadangan lite.
   for (let percobaan = 1; percobaan <= 3; percobaan++) {
     try {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelAktif}:generateContent`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
@@ -198,7 +201,12 @@ exports.handler = async (event) => {
         console.error(
           `Gemini error mode=${mode} status=${res.status} percobaan=${percobaan}: ${msg}`
         );
-        if (res.status === 429) {
+        if (res.status === 429 && modelAktif !== MODEL_CADANGAN) {
+          console.error(`Kuota ${modelAktif} penuh, turun ke cadangan ${MODEL_CADANGAN}`);
+          modelAktif = MODEL_CADANGAN;
+          terakhir =
+            "Kuota gratis Gemini sedang penuh (batas per menit/hari). Tunggu 1-2 menit lalu coba lagi; bila tetap penuh, kuota hari ini habis dan reset besok.";
+        } else if (res.status === 429) {
           terakhir =
             "Kuota gratis Gemini sedang penuh (batas per menit/hari). Tunggu 1-2 menit lalu coba lagi; bila tetap penuh, kuota hari ini habis dan reset besok.";
         } else if (res.status >= 500) {
