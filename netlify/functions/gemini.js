@@ -91,7 +91,7 @@ function promptPembuatSoal({ mapel, jenjang, kelas, topik, jumlah, jenis, tingka
 async function tanyaGemini(apiKey, mode, parts, batasMs, urutanModel, tenggat) {
   const payload = JSON.stringify({
     contents: [{ role: "user", parts }],
-    generationConfig: { temperature: 0, maxOutputTokens: 8192 },
+    generationConfig: { temperature: 0, maxOutputTokens: 3072 },
   });
   let terakhir = "Model AI sedang sibuk. Tunggu sebentar lalu coba lagi.";
   for (const modelAktif of urutanModel || [MODEL, MODEL_CADANGAN]) {
@@ -213,31 +213,7 @@ exports.handler = async (event) => {
     return json(400, { error: "Mode tidak dikenal." });
   }
 
-  if (mode === "soal") {
-    const tenggat = Date.now() + 26000; // anggaran total di bawah batas Netlify 30 detik
-    // Dua tahap: salin soal persis dulu, baru hitung dari salinan teksnya.
-    const gambar = parts[1];
-    const salin = await tanyaGemini(apiKey, "salin-soal", [
-      {
-        text:
-          "Salin soal pada gambar ini PERSIS apa adanya, tanpa menghitung dan tanpa mengubah apa pun. " +
-          "Perhatikan setiap angka: angka kecil di kiri atas log adalah BASIS, angka di depan log adalah PENGALI biasa (tulis mis. 2 x 2log x), pangkat, pecahan, matriks (tulis baris demi baris), dan semua pilihan jawaban A-E bila ada. " +
-          "Keluarkan hanya salinan soalnya saja. Bila gambar tidak terbaca/bukan soal, jawab persis: TIDAK TERBACA",
-      },
-      gambar,
-    ], 8000, [MODEL_CADANGAN, MODEL], tenggat);
-    if (salin.error) return json(502, { error: salin.error });
-    if (/TIDAK TERBACA/i.test(salin.text)) {
-      return json(200, { text: "Maaf, foto soalnya belum terbaca jelas. Coba foto lebih dekat dan terang, lalu kirim lagi ya." });
-    }
-    const hasil = await tanyaGemini(apiKey, mode, [
-      { text: PROMPTS.soal + "\n\nSOAL (salinan persis dari foto, gunakan angka-angka ini apa adanya):\n" + salin.text },
-    ], 12000, null, tenggat);
-    if (hasil.error) return json(502, { error: hasil.error });
-    return json(200, { text: hasil.text });
-  }
-
-  const hasil = await tanyaGemini(apiKey, mode, parts, 12000);
+  const hasil = await tanyaGemini(apiKey, mode, parts, 10000);
   if (hasil.error) return json(502, { error: hasil.error });
   return json(200, { text: hasil.text });
 };

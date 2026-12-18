@@ -195,7 +195,7 @@ function kecilkanGambar(file, maks = 1600, kualitas = 0.85) {
 async function prosesFile(file) {
   if (!file) return;
   try {
-    const dataUrl = await kecilkanGambar(file);
+    const dataUrl = await kecilkanGambar(file, 1280, 0.8);
     gambarMime = "image/jpeg";
     gambarBase64 = dataUrl.split(",")[1];
     $("pratinjau").src = dataUrl;
