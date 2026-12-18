@@ -168,11 +168,10 @@ exports.handler = async (event) => {
     contents: [{ role: "user", parts }],
     generationConfig: { temperature: 0.4, maxOutputTokens: 8192 },
   });
-  let terakhir = "";
-  let modelAktif = MODEL;
-  // Coba ulang otomatis maks 3x untuk gangguan sesaat (model sibuk/kuota per menit).
-  // Kuota model pintar habis (429) -> turun ke model cadangan lite.
-  for (let percobaan = 1; percobaan <= 3; percobaan++) {
+  let terakhir = "Model AI sedang sibuk. Tunggu sebentar lalu coba lagi.";
+  // Maks 2 percobaan: Flash pintar lalu cadangan Lite, masing-masing batas 12 detik
+  // supaya total di bawah batas fungsi Netlify 30 detik.
+  for (const modelAktif of [MODEL, MODEL_CADANGAN]) {
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${modelAktif}:generateContent`,
@@ -180,35 +179,24 @@ exports.handler = async (event) => {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
           body: payload,
+          signal: AbortSignal.timeout(12000),
         }
       );
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         const text =
-          data &&
-          data.candidates &&
-          data.candidates[0] &&
-          data.candidates[0].content &&
+          data && data.candidates && data.candidates[0] && data.candidates[0].content &&
           Array.isArray(data.candidates[0].content.parts)
             ? data.candidates[0].content.parts.map((p) => p.text || "").join("")
             : "";
         if (text.trim()) return json(200, { text });
-        terakhir = "AI tidak mengembalikan jawaban.";
-        console.error(`Gemini kosong mode=${mode} percobaan=${percobaan}`);
+        terakhir = "AI tidak mengembalikan jawaban. Coba lagi.";
+        console.error(`Gemini kosong mode=${mode} model=${modelAktif}`);
       } else {
-        const msg =
-          (data && data.error && data.error.message) || `status ${res.status}`;
-        console.error(
-          `Gemini error mode=${mode} status=${res.status} percobaan=${percobaan}: ${msg}`
-        );
-        if (res.status === 429 && modelAktif !== MODEL_CADANGAN) {
-          console.error(`Kuota ${modelAktif} penuh, turun ke cadangan ${MODEL_CADANGAN}`);
-          modelAktif = MODEL_CADANGAN;
-          terakhir =
-            "Kuota gratis Gemini sedang penuh (batas per menit/hari). Tunggu 1-2 menit lalu coba lagi; bila tetap penuh, kuota hari ini habis dan reset besok.";
-        } else if (res.status === 429) {
-          terakhir =
-            "Kuota gratis Gemini sedang penuh (batas per menit/hari). Tunggu 1-2 menit lalu coba lagi; bila tetap penuh, kuota hari ini habis dan reset besok.";
+        const msg = (data && data.error && data.error.message) || `status ${res.status}`;
+        console.error(`Gemini error mode=${mode} model=${modelAktif} status=${res.status}: ${msg}`);
+        if (res.status === 429) {
+          terakhir = "Kuota gratis Gemini sedang penuh. Tunggu 1-2 menit lalu coba lagi; bila tetap penuh, kuota hari ini habis dan reset besok.";
         } else if (res.status >= 500) {
           terakhir = "Model AI sedang sibuk. Tunggu sebentar lalu coba lagi.";
         } else {
@@ -216,10 +204,9 @@ exports.handler = async (event) => {
         }
       }
     } catch (e) {
-      console.error(`Gemini fetch gagal mode=${mode} percobaan=${percobaan}: ${e.message}`);
-      terakhir = "Gagal menghubungi AI. Periksa koneksi lalu coba lagi.";
+      console.error(`Gemini gagal/timeout mode=${mode} model=${modelAktif}: ${e.message}`);
+      terakhir = "Model AI sedang lambat/sibuk. Tunggu sebentar lalu coba lagi.";
     }
-    if (percobaan < 3) await new Promise((r) => setTimeout(r, percobaan * 3000));
   }
   return json(502, { error: terakhir });
 };
