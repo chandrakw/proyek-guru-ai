@@ -215,5 +215,18 @@ exports.handler = async (event) => {
 
   const hasil = await tanyaGemini(apiKey, mode, parts, 10000);
   if (hasil.error) return json(502, { error: hasil.error });
+  if (mode === "soal") {
+    // Jawaban pasti = hasil cek lagi: verifikasi jawaban pertama, keluarkan versi tercek saja.
+    const cek = await tanyaGemini(apiKey, "cek-jawaban", [
+      {
+        text:
+          "Kamu pemeriksa jawaban soal. Berikut jawaban pertama Guru AI untuk sebuah soal hitungan/rumus:\n\n" +
+          hasil.text +
+          "\n\nPeriksa dengan teliti: salinan soal, tiap langkah hitung, dan masukkan jawaban akhir kembali ke soal/persamaan asal. " +
+          "Bila ada yang salah, perbaiki diam-diam. Keluarkan HANYA jawaban final dengan format yang sama persis (## Soal, ## Cara Mengerjakan cerita perumpamaan berlanjut tiap langkah maksimal 5 langkah, ## Jawaban Akhir, ## Cek Lagi substitusi ke soal asal), tanpa menyebut pemeriksaan, tanpa keraguan, tanpa koreksi diri.",
+      },
+    ], 8000, [MODEL_CADANGAN, MODEL]);
+    if (!cek.error && cek.text.trim()) return json(200, { text: cek.text });
+  }
   return json(200, { text: hasil.text });
 };
