@@ -88,13 +88,15 @@ function promptPembuatSoal({ mapel, jenjang, kelas, topik, jumlah, jenis, tingka
 }
 
 // Panggil Gemini: Flash pintar dulu, cadangan Lite, tiap percobaan dibatasi waktu.
-async function tanyaGemini(apiKey, mode, parts, batasMs, urutanModel) {
+async function tanyaGemini(apiKey, mode, parts, batasMs, urutanModel, tenggat) {
   const payload = JSON.stringify({
     contents: [{ role: "user", parts }],
     generationConfig: { temperature: 0.4, maxOutputTokens: 8192 },
   });
   let terakhir = "Model AI sedang sibuk. Tunggu sebentar lalu coba lagi.";
   for (const modelAktif of urutanModel || [MODEL, MODEL_CADANGAN]) {
+    const sisa = tenggat ? tenggat - Date.now() : batasMs;
+    if (sisa < 3000) break;
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${modelAktif}:generateContent`,
@@ -102,7 +104,7 @@ async function tanyaGemini(apiKey, mode, parts, batasMs, urutanModel) {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
           body: payload,
-          signal: AbortSignal.timeout(batasMs),
+          signal: AbortSignal.timeout(Math.min(batasMs, sisa)),
         }
       );
       const data = await res.json().catch(() => ({}));
@@ -212,6 +214,7 @@ exports.handler = async (event) => {
   }
 
   if (mode === "soal") {
+    const tenggat = Date.now() + 26000; // anggaran total di bawah batas Netlify 30 detik
     // Dua tahap: salin soal persis dulu, baru hitung dari salinan teksnya.
     const gambar = parts[1];
     const salin = await tanyaGemini(apiKey, "salin-soal", [
@@ -222,14 +225,14 @@ exports.handler = async (event) => {
           "Keluarkan hanya salinan soalnya saja. Bila gambar tidak terbaca/bukan soal, jawab persis: TIDAK TERBACA",
       },
       gambar,
-    ], 8000, [MODEL_CADANGAN, MODEL]);
+    ], 8000, [MODEL_CADANGAN, MODEL], tenggat);
     if (salin.error) return json(502, { error: salin.error });
     if (/TIDAK TERBACA/i.test(salin.text)) {
       return json(200, { text: "Maaf, foto soalnya belum terbaca jelas. Coba foto lebih dekat dan terang, lalu kirim lagi ya." });
     }
     const hasil = await tanyaGemini(apiKey, mode, [
       { text: PROMPTS.soal + "\n\nSOAL (salinan persis dari foto, gunakan angka-angka ini apa adanya):\n" + salin.text },
-    ], 12000);
+    ], 12000, null, tenggat);
     if (hasil.error) return json(502, { error: hasil.error });
     return json(200, { text: hasil.text });
   }
