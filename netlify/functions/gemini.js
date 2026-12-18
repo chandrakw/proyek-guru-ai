@@ -88,13 +88,13 @@ function promptPembuatSoal({ mapel, jenjang, kelas, topik, jumlah, jenis, tingka
 }
 
 // Panggil Gemini: Flash pintar dulu, cadangan Lite, tiap percobaan dibatasi waktu.
-async function tanyaGemini(apiKey, mode, parts, batasMs) {
+async function tanyaGemini(apiKey, mode, parts, batasMs, urutanModel) {
   const payload = JSON.stringify({
     contents: [{ role: "user", parts }],
     generationConfig: { temperature: 0.4, maxOutputTokens: 8192 },
   });
   let terakhir = "Model AI sedang sibuk. Tunggu sebentar lalu coba lagi.";
-  for (const modelAktif of [MODEL, MODEL_CADANGAN]) {
+  for (const modelAktif of urutanModel || [MODEL, MODEL_CADANGAN]) {
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${modelAktif}:generateContent`,
@@ -222,14 +222,14 @@ exports.handler = async (event) => {
           "Keluarkan hanya salinan soalnya saja. Bila gambar tidak terbaca/bukan soal, jawab persis: TIDAK TERBACA",
       },
       gambar,
-    ], 7000);
+    ], 8000, [MODEL_CADANGAN, MODEL]);
     if (salin.error) return json(502, { error: salin.error });
     if (/TIDAK TERBACA/i.test(salin.text)) {
       return json(200, { text: "Maaf, foto soalnya belum terbaca jelas. Coba foto lebih dekat dan terang, lalu kirim lagi ya." });
     }
     const hasil = await tanyaGemini(apiKey, mode, [
       { text: PROMPTS.soal + "\n\nSOAL (salinan persis dari foto, gunakan angka-angka ini apa adanya):\n" + salin.text },
-    ], 10000);
+    ], 12000);
     if (hasil.error) return json(502, { error: hasil.error });
     return json(200, { text: hasil.text });
   }
