@@ -12,7 +12,7 @@ Aplikasi web gratis untuk guru dan siswa, dibantu AI Gemini:
 1. Hubungkan repo ini ke situs Netlify (atau deploy folder ini).
 2. Di Netlify buka **Site settings > Environment variables**, tambahkan:
    - `GEMINI_API_KEY` = API key dari [Google AI Studio](https://aistudio.google.com/apikey) (gratis).
-   - Opsional: `GEMINI_MODEL` bila ingin mengganti model (bawaan `gemini-2.5-flash`).
+   - Opsional: `GEMINI_MODEL` bila ingin mengganti model (bawaan `gemini-3.5-flash-lite`).
 3. Deploy ulang. Selesai.
 
 API key hanya dibaca fungsi server `netlify/functions/gemini.js` dari environment

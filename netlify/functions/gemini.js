@@ -3,7 +3,7 @@
 // (Site settings > Environment variables di Netlify). Key tidak pernah
 // dikirim ke browser dan tidak ditulis di kode/repo.
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // batas aman payload fungsi
 
 const PROMPTS = {
