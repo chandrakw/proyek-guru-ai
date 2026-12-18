@@ -115,8 +115,23 @@
           <option value="sedang">Sedang</option>
           <option value="sulit">Sulit</option>
         </select></label>
-      <label class="block sm:col-span-2"><span class="text-sm font-semibold">Materi acuan (opsional)</span>
+      <label class="block sm:col-span-2"><span class="text-sm font-semibold">Materi acuan — teks (opsional)</span>
         <textarea id="f-materi" rows="4" placeholder="Tempel ringkasan materi dari buku/modul bila ada, soal akan mengikuti materi ini." class="mt-1 w-full border rounded-xl px-3 py-2.5"></textarea></label>
+      <div class="sm:col-span-2">
+        <span class="text-sm font-semibold">Materi acuan — foto buku &amp; catatan (opsional, maks 6 foto)</span>
+        <p class="text-xs text-slate-500 mt-0.5 mb-2">Foto halaman buku atau catatanmu, AI membaca isinya sebagai referensi membuat materi dan soal untuk belajar mandiri.</p>
+        <div class="flex flex-wrap gap-3">
+          <label class="cursor-pointer bg-blue-600 text-white font-semibold px-4 py-2.5 rounded-xl hover:bg-blue-700 text-sm">
+            📷 Foto Buku/Catatan
+            <input id="input-acuan-kamera" type="file" accept="image/*" capture="environment" class="hidden">
+          </label>
+          <label class="cursor-pointer bg-white border-2 border-blue-600 text-blue-700 font-semibold px-4 py-2.5 rounded-xl hover:bg-blue-50 text-sm">
+            🖼️ Pilih Banyak Foto
+            <input id="input-acuan-galeri" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden">
+          </label>
+        </div>
+        <div id="acuan-preview" class="flex flex-wrap gap-2 mt-3"></div>
+      </div>
       <button class="sm:col-span-2 bg-emerald-600 text-white font-semibold px-5 py-3 rounded-xl hover:bg-emerald-700">Buatkan Soal &amp; Materi</button>
     </form>
   </section>
@@ -146,6 +161,7 @@ const MODES = {
 };
 let modeAktif = "soal";
 let gambarBase64 = null, gambarMime = "image/jpeg", hasilMarkdown = "";
+let fotoAcuan = []; // [{data, mimeType, url}] maks 6
 
 const $ = (id) => document.getElementById(id);
 
@@ -171,29 +187,60 @@ function sembunyikanPesan() { $("status").classList.add("hidden"); $("error").cl
 function tampilStatus(t) { $("status").textContent = t; $("status").classList.remove("hidden"); $("error").classList.add("hidden"); }
 function tampilError(t) { $("error").textContent = t; $("error").classList.remove("hidden"); $("status").classList.add("hidden"); }
 
-function prosesFile(file) {
+function kecilkanGambar(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const maks = 1600;
+      const skala = Math.min(1, maks / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * skala);
+      canvas.height = Math.round(img.height * skala);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(img.src);
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+async function prosesFile(file) {
   if (!file) return;
   if (file.size > 8 * 1024 * 1024) { tampilError("Gambar terlalu besar (maksimal 8 MB)."); return; }
-  const img = new Image();
-  img.onload = () => {
-    // Kecilkan gambar agar ringan dikirim dan tetap terbaca AI.
-    const maks = 1600;
-    const skala = Math.min(1, maks / Math.max(img.width, img.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(img.width * skala);
-    canvas.height = Math.round(img.height * skala);
-    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+  try {
+    const dataUrl = await kecilkanGambar(file);
     gambarMime = "image/jpeg";
     gambarBase64 = dataUrl.split(",")[1];
     $("pratinjau").src = dataUrl;
     $("pratinjau-wrap").classList.remove("hidden");
     sembunyikanPesan();
-    URL.revokeObjectURL(img.src);
-  };
-  img.onerror = () => tampilError("File itu tidak bisa dibaca sebagai gambar.");
-  img.src = URL.createObjectURL(file);
+  } catch { tampilError("File itu tidak bisa dibaca sebagai gambar."); }
 }
+
+async function tambahFotoAcuan(files) {
+  for (const file of files) {
+    if (fotoAcuan.length >= 6) { tampilError("Maksimal 6 foto materi acuan."); break; }
+    if (file.size > 8 * 1024 * 1024) { tampilError("Ada foto terlalu besar (maksimal 8 MB per foto)."); continue; }
+    try {
+      const dataUrl = await kecilkanGambar(file);
+      fotoAcuan.push({ data: dataUrl.split(",")[1], mimeType: "image/jpeg", url: dataUrl });
+    } catch { tampilError("Ada file yang tidak bisa dibaca sebagai gambar."); }
+  }
+  renderFotoAcuan();
+}
+function renderFotoAcuan() {
+  $("acuan-preview").innerHTML = fotoAcuan.map((f, i) =>
+    `<span class="relative inline-block">
+       <img src="${f.url}" alt="Foto materi acuan ${i + 1}" class="h-20 w-20 object-cover rounded-lg border">
+       <button type="button" data-hapus="${i}" aria-label="Hapus foto ${i + 1}"
+         class="absolute -top-2 -right-2 bg-red-600 text-white rounded-full w-6 h-6 text-xs font-bold">×</button>
+     </span>`).join("");
+  document.querySelectorAll("[data-hapus]").forEach((b) =>
+    b.addEventListener("click", () => { fotoAcuan.splice(Number(b.dataset.hapus), 1); renderFotoAcuan(); }));
+}
+$("input-acuan-kamera").addEventListener("change", (e) => { tambahFotoAcuan([...e.target.files]); e.target.value = ""; });
+$("input-acuan-galeri").addEventListener("change", (e) => { tambahFotoAcuan([...e.target.files]); e.target.value = ""; });
 $("input-kamera").addEventListener("change", (e) => prosesFile(e.target.files[0]));
 $("input-galeri").addEventListener("change", (e) => prosesFile(e.target.files[0]));
 $("btn-batal").addEventListener("click", () => {
@@ -243,6 +290,7 @@ $("form-soal").addEventListener("submit", (e) => {
     mapel: $("f-mapel").value, jenjang: $("f-jenjang").value, kelas: $("f-kelas").value, topik: $("f-topik").value,
     jumlah: $("f-jumlah").value, jenis: $("f-jenis").value,
     tingkat: $("f-tingkat").value, materi: $("f-materi").value,
+    images: fotoAcuan.map((f) => ({ data: f.data, mimeType: f.mimeType })),
   });
 });
 

@@ -49,7 +49,7 @@ const PANDUAN_JENJANG = {
   Umum: "Bahasa umum yang mudah dipahami orang dewasa, contoh praktis sehari-hari.",
 };
 
-function promptPembuatSoal({ mapel, jenjang, kelas, topik, jumlah, jenis, tingkat, materi }) {
+function promptPembuatSoal({ mapel, jenjang, kelas, topik, jumlah, jenis, tingkat, materi, jumlahFoto }) {
   const jenisTeks =
     jenis === "pg"
       ? "pilihan ganda dengan 4 pilihan (A-D)"
@@ -60,15 +60,19 @@ function promptPembuatSoal({ mapel, jenjang, kelas, topik, jumlah, jenis, tingka
     "Kamu adalah Guru AI, guru berpengalaman di Indonesia yang membuat soal dan materi ajar berkualitas. " +
     `Buatkan untuk mata pelajaran ${mapel}, jenjang ${jenjang}, ${kelas}, topik "${topik}", tingkat kesulitan ${tingkat}. ` +
     `Panduan jenjang: ${PANDUAN_JENJANG[jenjang] || PANDUAN_JENJANG.Umum} ` +
-    (materi ? `Gunakan materi acuan berikut dari guru:\n"""\n${materi}\n"""\n` : "") +
+    (materi ? `Gunakan materi acuan berikut:\n"""\n${materi}\n"""\n` : "") +
+    (jumlahFoto
+      ? `Terlampir ${jumlahFoto} foto halaman buku/catatan sebagai materi acuan. Baca semua foto itu dan jadikan isi utamanya sebagai referensi: ringkasan materi dan soal WAJIB berdasarkan isi foto tersebut, jangan keluar dari materi di foto. ` +
+        "Tujuan utamanya membantu siswa belajar mandiri, jadi penjelasan harus runtut dan mudah diikuti tanpa guru. "
+      : "Tujuan utamanya membantu siswa belajar mandiri, jadi penjelasan harus runtut dan mudah diikuti tanpa guru. ") +
     "Jawab HANYA dengan format Markdown berikut:\n" +
     `# Materi Ajar: ${topik}\n` +
     "## Tujuan Pembelajaran\n(3-4 poin)\n" +
     "## Ringkasan Materi\n(penjelasan inti yang mudah dipahami siswa, beri contoh)\n" +
     `## Soal Latihan (${jumlah} soal ${jenisTeks})\n` +
     "(nomor urut; untuk pilihan ganda tulis pilihan A-D di baris terpisah)\n" +
-    "## Kunci Jawaban dan Pembahasan\n" +
-    "(untuk tiap nomor: kunci jawaban + pembahasan singkat kenapa benar)\n" +
+    "## Kunci Jawaban dan Cara Penyelesaian\n" +
+    "(untuk tiap nomor: kunci jawaban + CARA penyelesaian langkah demi langkah yang bisa diikuti siswa sendiri, termasuk rumus/konsep yang dipakai dan kenapa jawaban itu benar; untuk pilihan ganda jelaskan juga kenapa pilihan lain salah bila perlu)\n" +
     "Pastikan soal sesuai jenjang, kelas, dan topik, bahasa Indonesia yang baik, dan kunci jawaban benar. " +
     "Untuk soal hitungan: hitung dulu sampai selesai, baru tentukan kunci; kunci WAJIB sama dengan hasil hitungan dan salah satu pilihan yang tersedia. " +
     "Periksa ulang tiap kunci sebelum menulis jawaban akhir; jangan menulis catatan koreksi diri. " +
@@ -115,7 +119,28 @@ exports.handler = async (event) => {
     if (!mapel || !kelas || !topik) {
       return json(400, { error: "Mata pelajaran, kelas, dan topik wajib diisi." });
     }
-    parts.push({ text: promptPembuatSoal({ mapel, jenjang, kelas, topik, jumlah, jenis, tingkat, materi }) });
+    const images = Array.isArray(body.images) ? body.images.slice(0, 6) : [];
+    let totalBytes = 0;
+    for (const im of images) {
+      const data = String((im && im.data) || "");
+      const mime = String((im && im.mimeType) || "image/jpeg");
+      if (!data || !/^image\/(jpeg|png|webp)$/.test(mime)) {
+        return json(400, { error: "Ada foto materi acuan yang tidak valid (harus JPG/PNG/WebP)." });
+      }
+      totalBytes += data.length * 0.75;
+      if (totalBytes > 5 * 1024 * 1024) {
+        return json(413, { error: "Total foto materi acuan terlalu besar. Kurangi jumlah/ukuran foto." });
+      }
+    }
+    parts.push({
+      text: promptPembuatSoal({
+        mapel, jenjang, kelas, topik, jumlah, jenis, tingkat, materi,
+        jumlahFoto: images.length,
+      }),
+    });
+    for (const im of images) {
+      parts.push({ inline_data: { mime_type: im.mimeType, data: im.data } });
+    }
   } else if (PROMPTS[mode]) {
     const image = String(body.image || "");
     const mime = String(body.mimeType || "image/jpeg");
