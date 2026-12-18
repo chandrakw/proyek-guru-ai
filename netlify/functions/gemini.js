@@ -157,40 +157,55 @@ exports.handler = async (event) => {
     return json(400, { error: "Mode tidak dikenal." });
   }
 
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: 8192 },
-        }),
+  const payload = JSON.stringify({
+    contents: [{ role: "user", parts }],
+    generationConfig: { temperature: 0.4, maxOutputTokens: 8192 },
+  });
+  let terakhir = "";
+  // Coba ulang otomatis maks 3x untuk gangguan sesaat (model sibuk/kuota per menit).
+  for (let percobaan = 1; percobaan <= 3; percobaan++) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: payload,
+        }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        const text =
+          data &&
+          data.candidates &&
+          data.candidates[0] &&
+          data.candidates[0].content &&
+          Array.isArray(data.candidates[0].content.parts)
+            ? data.candidates[0].content.parts.map((p) => p.text || "").join("")
+            : "";
+        if (text.trim()) return json(200, { text });
+        terakhir = "AI tidak mengembalikan jawaban.";
+        console.error(`Gemini kosong mode=${mode} percobaan=${percobaan}`);
+      } else {
+        const msg =
+          (data && data.error && data.error.message) || `status ${res.status}`;
+        console.error(
+          `Gemini error mode=${mode} status=${res.status} percobaan=${percobaan}: ${msg}`
+        );
+        if (res.status === 429) {
+          terakhir =
+            "Kuota gratis Gemini sedang penuh (batas per menit/hari). Tunggu 1-2 menit lalu coba lagi; bila tetap penuh, kuota hari ini habis dan reset besok.";
+        } else if (res.status >= 500) {
+          terakhir = "Model AI sedang sibuk. Tunggu sebentar lalu coba lagi.";
+        } else {
+          return json(502, { error: `Gagal menghubungi AI: ${msg}` });
+        }
       }
-    );
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const msg =
-        (data && data.error && data.error.message) || `Gemini menjawab status ${res.status}.`;
-      if (res.status === 429) {
-        return json(429, {
-          error: "Kuota gratis Gemini sedang penuh. Tunggu sebentar lalu coba lagi.",
-        });
-      }
-      return json(502, { error: `Gagal menghubungi AI: ${msg}` });
+    } catch (e) {
+      console.error(`Gemini fetch gagal mode=${mode} percobaan=${percobaan}: ${e.message}`);
+      terakhir = "Gagal menghubungi AI. Periksa koneksi lalu coba lagi.";
     }
-    const text =
-      data &&
-      data.candidates &&
-      data.candidates[0] &&
-      data.candidates[0].content &&
-      Array.isArray(data.candidates[0].content.parts)
-        ? data.candidates[0].content.parts.map((p) => p.text || "").join("")
-        : "";
-    if (!text.trim()) return json(502, { error: "AI tidak mengembalikan jawaban. Coba lagi." });
-    return json(200, { text });
-  } catch (e) {
-    return json(502, { error: "Gagal menghubungi AI. Periksa koneksi lalu coba lagi." });
+    if (percobaan < 3) await new Promise((r) => setTimeout(r, percobaan * 3000));
   }
+  return json(502, { error: terakhir });
 };
