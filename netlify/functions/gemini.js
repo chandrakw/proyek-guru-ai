@@ -20,7 +20,7 @@ const PROMPTS = {
     "## Soal\n(tulis ulang soal yang terbaca, singkat)\n" +
     "## Cara Mengerjakan\n(maksimal 5 langkah bernomor berbentuk cerita perumpamaan yang berlanjut tiap langkah, satu langkah satu-dua baris pendek, kata penting **ditebalkan**)\n" +
     "## Jawaban Akhir\n(**tebalkan** jawaban akhirnya beserta huruf pilihannya bila ada, sertakan satuan bila ada)\n" +
-    "## Cek Lagi\n(satu baris pendek membuktikan jawaban masuk akal dan menjawab yang ditanya)\n" +
+    "## Cek Lagi\n(satu baris: masukkan jawabanmu kembali ke persamaan/soal asal dan buktikan hasilnya cocok; bukan hanya mengulang perkalian akhir)\n" +
     "Jangan bertele-tele, jangan mengulang penjelasan, dan DILARANG menulis keraguan atau koreksi diri; bila hitungan tidak cocok pilihan, hitung ulang diam-diam sebelum menulis.  Jika gambar tidak terbaca atau bukan soal, katakan dengan jujur dan minta foto yang lebih jelas. Jangan mengarang.",
   rangkuman:
     "Kamu adalah Guru AI berbahasa Indonesia. Gambar ini adalah halaman buku/materi. " +
@@ -91,7 +91,7 @@ function promptPembuatSoal({ mapel, jenjang, kelas, topik, jumlah, jenis, tingka
 async function tanyaGemini(apiKey, mode, parts, batasMs, urutanModel, tenggat) {
   const payload = JSON.stringify({
     contents: [{ role: "user", parts }],
-    generationConfig: { temperature: 0.4, maxOutputTokens: 8192 },
+    generationConfig: { temperature: 0, maxOutputTokens: 8192 },
   });
   let terakhir = "Model AI sedang sibuk. Tunggu sebentar lalu coba lagi.";
   for (const modelAktif of urutanModel || [MODEL, MODEL_CADANGAN]) {
