@@ -89,6 +89,128 @@ function promptPembuatSoal({ mapel, jenjang, kelas, topik, jumlah, jenis, tingka
 
 // Panggil Gemini: Flash pintar dulu, cadangan Lite, tiap percobaan dibatasi waktu.
 async function tanyaGemini(apiKey, mode, parts, batasMs) {
+  const payload = JSON.stringify({
+    contents: [{ role: "user", parts }],
+    generationConfig: { temperature: 0.4, maxOutputTokens: 8192 },
+  });
+  let terakhir = "Model AI sedang sibuk. Tunggu sebentar lalu coba lagi.";
+  for (const modelAktif of [MODEL, MODEL_CADANGAN]) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelAktif}:generateContent`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: payload,
+          signal: AbortSignal.timeout(batasMs),
+        }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        const text =
+          data && data.candidates && data.candidates[0] && data.candidates[0].content &&
+          Array.isArray(data.candidates[0].content.parts)
+            ? data.candidates[0].content.parts.map((p) => p.text || "").join("")
+            : "";
+        if (text.trim()) return { text };
+        terakhir = "AI tidak mengembalikan jawaban. Coba lagi.";
+        console.error(`Gemini kosong mode=${mode} model=${modelAktif}`);
+      } else {
+        const msg = (data && data.error && data.error.message) || `status ${res.status}`;
+        console.error(`Gemini error mode=${mode} model=${modelAktif} status=${res.status}: ${msg}`);
+        if (res.status === 429) {
+          terakhir = "Kuota gratis Gemini sedang penuh. Tunggu 1-2 menit lalu coba lagi; bila tetap penuh, kuota hari ini habis dan reset besok.";
+        } else if (res.status >= 500) {
+          terakhir = "Model AI sedang sibuk. Tunggu sebentar lalu coba lagi.";
+        } else {
+          return { error: `Gagal menghubungi AI: ${msg}` };
+        }
+      }
+    } catch (e) {
+      console.error(`Gemini gagal/timeout mode=${mode} model=${modelAktif}: ${e.message}`);
+      terakhir = "Model AI sedang lambat/sibuk. Tunggu sebentar lalu coba lagi.";
+    }
+  }
+  return { error: terakhir };
+}
+
+exports.handler = async (event) => {
+  if (event.httpMethod !== "POST") return json(405, { error: "Metode tidak didukung." });
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return json(500, {
+      error:
+        "GEMINI_API_KEY belum diatur di Netlify. Buka Site settings > Environment variables, tambahkan GEMINI_API_KEY, lalu deploy ulang.",
+    });
+  }
+
+  let body;
+  try {
+    body = JSON.parse(event.body || "{}");
+  } catch {
+    return json(400, { error: "Permintaan tidak valid." });
+  }
+
+  const mode = String(body.mode || "");
+  const parts = [];
+
+  if (mode === "buat-soal") {
+    const mapel = String(body.mapel || "").trim().slice(0, 80);
+    const jenjang = ["SD", "SMP", "SMA", "SMK", "Kuliah", "Umum"].includes(body.jenjang)
+      ? body.jenjang
+      : "Umum";
+    const kelas = String(body.kelas || "").trim().slice(0, 40);
+    const topik = String(body.topik || "").trim().slice(0, 200);
+    const materi = String(body.materi || "").trim().slice(0, 6000);
+    const jenis = ["pg", "esai", "campuran"].includes(body.jenis) ? body.jenis : "campuran";
+    const tingkat = ["mudah", "sedang", "sulit", "campuran"].includes(body.tingkat)
+      ? body.tingkat
+      : "campuran";
+    let jumlah = parseInt(body.jumlah, 10);
+    if (!Number.isFinite(jumlah)) jumlah = 10;
+    jumlah = Math.min(30, Math.max(1, jumlah));
+    if (!mapel || !kelas || !topik) {
+      return json(400, { error: "Mata pelajaran, kelas, dan topik wajib diisi." });
+    }
+    const images = Array.isArray(body.images) ? body.images.slice(0, 6) : [];
+    let totalBytes = 0;
+    for (const im of images) {
+      const data = String((im && im.data) || "");
+      const mime = String((im && im.mimeType) || "image/jpeg");
+      if (!data || !/^image\/(jpeg|png|webp)$/.test(mime)) {
+        return json(400, { error: "Ada foto materi acuan yang tidak valid (harus JPG/PNG/WebP)." });
+      }
+      totalBytes += data.length * 0.75;
+      if (totalBytes > 5 * 1024 * 1024) {
+        return json(413, { error: "Total foto materi acuan terlalu besar. Kurangi jumlah/ukuran foto." });
+      }
+    }
+    parts.push({
+      text: promptPembuatSoal({
+        mapel, jenjang, kelas, topik, jumlah, jenis, tingkat, materi,
+        jumlahFoto: images.length,
+      }),
+    });
+    for (const im of images) {
+      parts.push({ inline_data: { mime_type: im.mimeType, data: im.data } });
+    }
+  } else if (PROMPTS[mode]) {
+    const image = String(body.image || "");
+    const mime = String(body.mimeType || "image/jpeg");
+    if (!image) return json(400, { error: "Gambar belum dipilih." });
+    if (!/^image\/(jpeg|png|webp)$/.test(mime)) {
+      return json(400, { error: "Format gambar harus JPG, PNG, atau WebP." });
+    }
+    if (image.length * 0.75 > MAX_IMAGE_BYTES) {
+      return json(413, { error: "Gambar terlalu besar. Maksimal sekitar 4 MB." });
+    }
+    parts.push({ text: PROMPTS[mode] });
+    parts.push({ inline_data: { mime_type: mime, data: image } });
+  } else {
+    return json(400, { error: "Mode tidak dikenal." });
+  }
+
   if (mode === "soal") {
     // Dua tahap: salin soal persis dulu, baru hitung dari salinan teksnya.
     const gambar = parts[1];
