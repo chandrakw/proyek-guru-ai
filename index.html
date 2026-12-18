@@ -60,16 +60,10 @@
   <section id="panel-gambar" class="bg-white rounded-2xl shadow p-5">
     <h2 id="judul-gambar" class="font-bold text-lg mb-1">Pecahkan Soal</h2>
     <p id="desc-gambar" class="text-sm text-slate-500 mb-4">Ambil foto soal, lalu AI akan menyelesaikannya langkah demi langkah.</p>
-    <div class="flex flex-wrap gap-3">
-      <label class="cursor-pointer bg-blue-600 text-white font-semibold px-5 py-3 rounded-xl hover:bg-blue-700">
-        📷 Gunakan Kamera
-        <input id="input-kamera" type="file" accept="image/*" capture="environment" class="hidden">
-      </label>
-      <label class="cursor-pointer bg-white border-2 border-blue-600 text-blue-700 font-semibold px-5 py-3 rounded-xl hover:bg-blue-50">
-        🖼️ Pilih dari Galeri
-        <input id="input-galeri" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">
-      </label>
-    </div>
+    <label class="inline-block cursor-pointer bg-blue-600 text-white font-semibold px-5 py-3 rounded-xl hover:bg-blue-700">
+      📷 Foto / Pilih Gambar
+      <input id="input-gambar" type="file" accept="image/*" class="hidden">
+    </label>
     <div id="pratinjau-wrap" class="hidden mt-5">
       <p class="text-sm font-semibold mb-2">Pratinjau Gambar</p>
       <img id="pratinjau" alt="Pratinjau gambar yang dipilih" class="max-h-80 rounded-xl border">
@@ -120,16 +114,10 @@
       <div class="sm:col-span-2">
         <span class="text-sm font-semibold">Materi acuan — foto buku &amp; catatan (opsional, maks 6 foto)</span>
         <p class="text-xs text-slate-500 mt-0.5 mb-2">Foto halaman buku atau catatanmu, AI membaca isinya sebagai referensi membuat materi dan soal untuk belajar mandiri.</p>
-        <div class="flex flex-wrap gap-3">
-          <label class="cursor-pointer bg-blue-600 text-white font-semibold px-4 py-2.5 rounded-xl hover:bg-blue-700 text-sm">
-            📷 Foto Buku/Catatan
-            <input id="input-acuan-kamera" type="file" accept="image/*" capture="environment" class="hidden">
-          </label>
-          <label class="cursor-pointer bg-white border-2 border-blue-600 text-blue-700 font-semibold px-4 py-2.5 rounded-xl hover:bg-blue-50 text-sm">
-            🖼️ Pilih Banyak Foto
-            <input id="input-acuan-galeri" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden">
-          </label>
-        </div>
+        <label class="inline-block cursor-pointer bg-blue-600 text-white font-semibold px-5 py-3 rounded-xl hover:bg-blue-700 text-sm">
+          📷 Foto / Pilih Foto Buku &amp; Catatan
+          <input id="input-acuan" type="file" accept="image/*" multiple class="hidden">
+        </label>
         <div id="acuan-preview" class="flex flex-wrap gap-2 mt-3"></div>
       </div>
       <button class="sm:col-span-2 bg-emerald-600 text-white font-semibold px-5 py-3 rounded-xl hover:bg-emerald-700">Buatkan Soal &amp; Materi</button>
@@ -239,14 +227,12 @@ function renderFotoAcuan() {
   document.querySelectorAll("[data-hapus]").forEach((b) =>
     b.addEventListener("click", () => { fotoAcuan.splice(Number(b.dataset.hapus), 1); renderFotoAcuan(); }));
 }
-$("input-acuan-kamera").addEventListener("change", (e) => { tambahFotoAcuan([...e.target.files]); e.target.value = ""; });
-$("input-acuan-galeri").addEventListener("change", (e) => { tambahFotoAcuan([...e.target.files]); e.target.value = ""; });
-$("input-kamera").addEventListener("change", (e) => prosesFile(e.target.files[0]));
-$("input-galeri").addEventListener("change", (e) => prosesFile(e.target.files[0]));
+$("input-acuan").addEventListener("change", (e) => { tambahFotoAcuan([...e.target.files]); e.target.value = ""; });
+$("input-gambar").addEventListener("change", (e) => prosesFile(e.target.files[0]));
 $("btn-batal").addEventListener("click", () => {
   gambarBase64 = null;
   $("pratinjau-wrap").classList.add("hidden");
-  $("input-kamera").value = ""; $("input-galeri").value = "";
+  $("input-gambar").value = "";
 });
 
 async function panggilAI(payload) {
