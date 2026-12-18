@@ -1,0 +1,6 @@
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+# API key Gemini TIDAK ditulis di sini.
+# Atur di Netlify: Site settings > Environment variables > GEMINI_API_KEY

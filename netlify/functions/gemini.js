@@ -1,0 +1,155 @@
+// Guru AI — fungsi server Netlify.
+// API key Gemini HANYA dibaca dari environment variable GEMINI_API_KEY
+// (Site settings > Environment variables di Netlify). Key tidak pernah
+// dikirim ke browser dan tidak ditulis di kode/repo.
+
+const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // batas aman payload fungsi
+
+const PROMPTS = {
+  soal:
+    "Kamu adalah Guru AI, guru yang sabar dan jelas berbahasa Indonesia. " +
+    "Gambar ini berisi soal Matematika atau Fisika. Baca soalnya dengan teliti, " +
+    "lalu jawab dengan format Markdown:\n" +
+    "## Soal\n(tulis ulang soal yang terbaca)\n" +
+    "## Penyelesaian\n(langkah demi langkah, jelaskan alasan tiap langkah dengan bahasa sederhana)\n" +
+    "## Jawaban Akhir\n(**tebalkan** jawaban akhirnya, sertakan satuan bila ada)\n" +
+    "Jika gambar tidak terbaca atau bukan soal, katakan dengan jujur dan minta foto yang lebih jelas. Jangan mengarang.",
+  rangkuman:
+    "Kamu adalah Guru AI berbahasa Indonesia. Gambar ini adalah halaman buku/materi. " +
+    "Buat rangkuman yang rapi dengan format Markdown:\n" +
+    "## Judul / Topik\n## Intisari\n(poin-poin penting, singkat dan jelas)\n" +
+    "## Istilah Penting\n(daftar istilah + arti singkatnya)\n" +
+    "## Kesimpulan\n(satu paragraf penutup)\n" +
+    "Hanya rangkum isi gambar; jangan menambah fakta yang tidak ada di gambar.",
+  inggris:
+    "Kamu adalah Guru AI bahasa Inggris untuk pelajar Indonesia. Gambar ini berisi teks bahasa Inggris. " +
+    "Jawab dengan format Markdown:\n" +
+    "## Teks Asli\n(tulis ulang teks Inggris yang terbaca)\n" +
+    "## Terjemahan\n(terjemahan Bahasa Indonesia yang natural)\n" +
+    "## Penjelasan\n(jelaskan kosakata sulit dan pola tata bahasa penting dalam teks itu, dengan contoh)\n" +
+    "Jika gambar tidak terbaca, katakan dengan jujur dan minta foto yang lebih jelas.",
+};
+
+function json(statusCode, obj) {
+  return {
+    statusCode,
+    headers: { "Content-Type": "application/json; charset=utf-8" },
+    body: JSON.stringify(obj),
+  };
+}
+
+function promptPembuatSoal({ mapel, kelas, topik, jumlah, jenis, tingkat, materi }) {
+  const jenisTeks =
+    jenis === "pg"
+      ? "pilihan ganda dengan 4 pilihan (A-D)"
+      : jenis === "esai"
+        ? "esai/uraian"
+        : "campuran pilihan ganda (4 pilihan A-D) dan esai";
+  return (
+    "Kamu adalah Guru AI, guru berpengalaman di Indonesia yang membuat soal dan materi ajar berkualitas. " +
+    `Buatkan untuk mata pelajaran ${mapel}, kelas ${kelas}, topik "${topik}", tingkat kesulitan ${tingkat}. ` +
+    (materi ? `Gunakan materi acuan berikut dari guru:\n"""\n${materi}\n"""\n` : "") +
+    "Jawab HANYA dengan format Markdown berikut:\n" +
+    `# Materi Ajar: ${topik}\n` +
+    "## Tujuan Pembelajaran\n(3-4 poin)\n" +
+    "## Ringkasan Materi\n(penjelasan inti yang mudah dipahami siswa, beri contoh)\n" +
+    `## Soal Latihan (${jumlah} soal ${jenisTeks})\n` +
+    "(nomor urut; untuk pilihan ganda tulis pilihan A-D di baris terpisah)\n" +
+    "## Kunci Jawaban dan Pembahasan\n" +
+    "(untuk tiap nomor: kunci jawaban + pembahasan singkat kenapa benar)\n" +
+    "Pastikan soal sesuai kelas dan topik, bahasa Indonesia yang baik, dan kunci jawaban benar. " +
+    "Jangan menambahkan teks di luar format di atas."
+  );
+}
+
+exports.handler = async (event) => {
+  if (event.httpMethod !== "POST") return json(405, { error: "Metode tidak didukung." });
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return json(500, {
+      error:
+        "GEMINI_API_KEY belum diatur di Netlify. Buka Site settings > Environment variables, tambahkan GEMINI_API_KEY, lalu deploy ulang.",
+    });
+  }
+
+  let body;
+  try {
+    body = JSON.parse(event.body || "{}");
+  } catch {
+    return json(400, { error: "Permintaan tidak valid." });
+  }
+
+  const mode = String(body.mode || "");
+  const parts = [];
+
+  if (mode === "buat-soal") {
+    const mapel = String(body.mapel || "").trim().slice(0, 80);
+    const kelas = String(body.kelas || "").trim().slice(0, 40);
+    const topik = String(body.topik || "").trim().slice(0, 200);
+    const materi = String(body.materi || "").trim().slice(0, 6000);
+    const jenis = ["pg", "esai", "campuran"].includes(body.jenis) ? body.jenis : "campuran";
+    const tingkat = ["mudah", "sedang", "sulit", "campuran"].includes(body.tingkat)
+      ? body.tingkat
+      : "campuran";
+    let jumlah = parseInt(body.jumlah, 10);
+    if (!Number.isFinite(jumlah)) jumlah = 10;
+    jumlah = Math.min(30, Math.max(1, jumlah));
+    if (!mapel || !kelas || !topik) {
+      return json(400, { error: "Mata pelajaran, kelas, dan topik wajib diisi." });
+    }
+    parts.push({ text: promptPembuatSoal({ mapel, kelas, topik, jumlah, jenis, tingkat, materi }) });
+  } else if (PROMPTS[mode]) {
+    const image = String(body.image || "");
+    const mime = String(body.mimeType || "image/jpeg");
+    if (!image) return json(400, { error: "Gambar belum dipilih." });
+    if (!/^image\/(jpeg|png|webp)$/.test(mime)) {
+      return json(400, { error: "Format gambar harus JPG, PNG, atau WebP." });
+    }
+    if (image.length * 0.75 > MAX_IMAGE_BYTES) {
+      return json(413, { error: "Gambar terlalu besar. Maksimal sekitar 4 MB." });
+    }
+    parts.push({ text: PROMPTS[mode] });
+    parts.push({ inline_data: { mime_type: mime, data: image } });
+  } else {
+    return json(400, { error: "Mode tidak dikenal." });
+  }
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts }],
+          generationConfig: { temperature: 0.4, maxOutputTokens: 8192 },
+        }),
+      }
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg =
+        (data && data.error && data.error.message) || `Gemini menjawab status ${res.status}.`;
+      if (res.status === 429) {
+        return json(429, {
+          error: "Kuota gratis Gemini sedang penuh. Tunggu sebentar lalu coba lagi.",
+        });
+      }
+      return json(502, { error: `Gagal menghubungi AI: ${msg}` });
+    }
+    const text =
+      data &&
+      data.candidates &&
+      data.candidates[0] &&
+      data.candidates[0].content &&
+      Array.isArray(data.candidates[0].content.parts)
+        ? data.candidates[0].content.parts.map((p) => p.text || "").join("")
+        : "";
+    if (!text.trim()) return json(502, { error: "AI tidak mengembalikan jawaban. Coba lagi." });
+    return json(200, { text });
+  } catch (e) {
+    return json(502, { error: "Gagal menghubungi AI. Periksa koneksi lalu coba lagi." });
+  }
+};
