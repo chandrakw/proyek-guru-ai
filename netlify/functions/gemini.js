@@ -3,13 +3,14 @@
 // (Site settings > Environment variables di Netlify). Key tidak pernah
 // dikirim ke browser dan tidak ditulis di kode/repo.
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash";
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // batas aman payload fungsi
 
 const PROMPTS = {
   soal:
     "Kamu adalah Guru AI, guru yang sabar berbahasa Indonesia untuk anak/siswa. " +
     "Gambar ini berisi soal pelajaran apa pun, dari SD sampai kuliah. Baca soalnya sangat teliti, termasuk pangkat, indeks logaritma, dan pilihan jawaban bila ada. " +
+    "NOTASI: pada logaritma, angka kecil di kiri atas adalah BASIS (mis. 2log x artinya log basis 2 dari x), sedangkan angka di depan log adalah PENGALI biasa (mis. 3 x 2log y), BUKAN pangkat. Tulis ulang soal menjadi persamaan sederhana dulu sebelum menghitung. " +
     "SEBELUM menulis jawaban: hitung sampai selesai dalam hati, periksa jawabanmu menjawab PERSIS yang ditanya (bukan nilai antara), " +
     "dan bila ada pilihan A-E jawaban akhir WAJIB sama dengan salah satu pilihan; bila tidak sama, hitung ulang. " +
     "Jawab SINGKAT dan mudah dimengerti anak, langsung ke tata caranya TANPA contoh soal lain. " +
