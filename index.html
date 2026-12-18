@@ -79,6 +79,15 @@
     <h2 class="font-bold text-lg mb-1">Pembuat Soal &amp; Materi Ajar</h2>
     <p class="text-sm text-slate-500 mb-4">Semua jenjang: SD, SMP, SMA, SMK, sampai kuliah. Isi kebutuhan kelas, AI membuatkan ringkasan materi, soal latihan, kunci jawaban, dan pembahasan sesuai jenjangnya.</p>
     <form id="form-soal" class="grid sm:grid-cols-2 gap-4">
+      <div class="sm:col-span-2">
+        <span class="text-sm font-semibold">Materi acuan — foto buku &amp; catatan (opsional, maks 6 foto)</span>
+        <p class="text-xs text-slate-500 mt-0.5 mb-2">Foto halaman buku atau catatanmu, AI membaca isinya sebagai referensi membuat materi dan soal untuk belajar mandiri.</p>
+        <label class="inline-block cursor-pointer bg-blue-600 text-white font-semibold px-5 py-3 rounded-xl hover:bg-blue-700 text-sm">
+          📷 Foto / Pilih Foto Buku &amp; Catatan
+          <input id="input-acuan" type="file" accept="image/*" multiple class="hidden">
+        </label>
+        <div id="acuan-preview" class="flex flex-wrap gap-2 mt-3"></div>
+      </div>
       <label class="block"><span class="text-sm font-semibold">Mata pelajaran</span>
         <input id="f-mapel" required placeholder="cth. Matematika" class="mt-1 w-full border rounded-xl px-3 py-2.5"></label>
       <label class="block"><span class="text-sm font-semibold">Jenjang</span>
@@ -111,15 +120,6 @@
         </select></label>
       <label class="block sm:col-span-2"><span class="text-sm font-semibold">Materi acuan — teks (opsional)</span>
         <textarea id="f-materi" rows="4" placeholder="Tempel ringkasan materi dari buku/modul bila ada, soal akan mengikuti materi ini." class="mt-1 w-full border rounded-xl px-3 py-2.5"></textarea></label>
-      <div class="sm:col-span-2">
-        <span class="text-sm font-semibold">Materi acuan — foto buku &amp; catatan (opsional, maks 6 foto)</span>
-        <p class="text-xs text-slate-500 mt-0.5 mb-2">Foto halaman buku atau catatanmu, AI membaca isinya sebagai referensi membuat materi dan soal untuk belajar mandiri.</p>
-        <label class="inline-block cursor-pointer bg-blue-600 text-white font-semibold px-5 py-3 rounded-xl hover:bg-blue-700 text-sm">
-          📷 Foto / Pilih Foto Buku &amp; Catatan
-          <input id="input-acuan" type="file" accept="image/*" multiple class="hidden">
-        </label>
-        <div id="acuan-preview" class="flex flex-wrap gap-2 mt-3"></div>
-      </div>
       <button class="sm:col-span-2 bg-emerald-600 text-white font-semibold px-5 py-3 rounded-xl hover:bg-emerald-700">Buatkan Soal &amp; Materi</button>
     </form>
   </section>
