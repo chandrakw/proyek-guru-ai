@@ -70,6 +70,8 @@ function promptPembuatSoal({ mapel, jenjang, kelas, topik, jumlah, jenis, tingka
     "## Kunci Jawaban dan Pembahasan\n" +
     "(untuk tiap nomor: kunci jawaban + pembahasan singkat kenapa benar)\n" +
     "Pastikan soal sesuai jenjang, kelas, dan topik, bahasa Indonesia yang baik, dan kunci jawaban benar. " +
+    "Untuk soal hitungan: hitung dulu sampai selesai, baru tentukan kunci; kunci WAJIB sama dengan hasil hitungan dan salah satu pilihan yang tersedia. " +
+    "Periksa ulang tiap kunci sebelum menulis jawaban akhir; jangan menulis catatan koreksi diri. " +
     "Jangan menambahkan teks di luar format di atas."
   );
 }
