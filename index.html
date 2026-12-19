@@ -54,6 +54,46 @@
       <div class="text-2xl">📝</div><div class="font-bold mt-1">Buat Soal &amp; Materi</div>
       <div class="text-xs text-slate-500">Untuk guru: soal + kunci + materi</div>
     </button>
+    <button data-mode="koreksi" class="menu-btn bg-white border-2 border-transparent rounded-2xl p-4 text-left shadow-sm hover:shadow">
+      <div class="text-2xl">✅</div><div class="font-bold mt-1">Koreksi Jawaban</div>
+      <div class="text-xs text-slate-500">Foto jawaban siswa, dinilai per langkah</div>
+    </button>
+    <button data-mode="rpp" class="menu-btn bg-white border-2 border-transparent rounded-2xl p-4 text-left shadow-sm hover:shadow">
+      <div class="text-2xl">🗂️</div><div class="font-bold mt-1">RPP / Modul Ajar</div>
+      <div class="text-xs text-slate-500">Dari foto materi, siap cetak</div>
+    </button>
+    <button data-mode="bank-soal" class="menu-btn bg-white border-2 border-transparent rounded-2xl p-4 text-left shadow-sm hover:shadow">
+      <div class="text-2xl">🏦</div><div class="font-bold mt-1">Bank Soal per Bab</div>
+      <div class="text-xs text-slate-500">Bertingkat mudah sampai sulit</div>
+    </button>
+    <button data-mode="kuis" class="menu-btn bg-white border-2 border-transparent rounded-2xl p-4 text-left shadow-sm hover:shadow">
+      <div class="text-2xl">⚡</div><div class="font-bold mt-1">Kuis Kilat</div>
+      <div class="text-xs text-slate-500">10 PG + kunci dari foto materi</div>
+    </button>
+    <button data-mode="jelaskan" class="menu-btn bg-white border-2 border-transparent rounded-2xl p-4 text-left shadow-sm hover:shadow">
+      <div class="text-2xl">💡</div><div class="font-bold mt-1">Penjelasan Ulang</div>
+      <div class="text-xs text-slate-500">Materi sulit jadi cerita perumpamaan</div>
+    </button>
+    <button data-mode="latihan-inggris" class="menu-btn bg-white border-2 border-transparent rounded-2xl p-4 text-left shadow-sm hover:shadow">
+      <div class="text-2xl">🗣️</div><div class="font-bold mt-1">Latihan Bahasa Inggris</div>
+      <div class="text-xs text-slate-500">Percakapan, kosakata, koreksi kalimat</div>
+    </button>
+    <button data-mode="peta-konsep" class="menu-btn bg-white border-2 border-transparent rounded-2xl p-4 text-left shadow-sm hover:shadow">
+      <div class="text-2xl">🗺️</div><div class="font-bold mt-1">Rangkuman + Peta Konsep</div>
+      <div class="text-xs text-slate-500">Intisari dan peta konsep teks</div>
+    </button>
+    <button data-mode="persiapan-ujian" class="menu-btn bg-white border-2 border-transparent rounded-2xl p-4 text-left shadow-sm hover:shadow">
+      <div class="text-2xl">🎯</div><div class="font-bold mt-1">Persiapan Ujian</div>
+      <div class="text-xs text-slate-500">Prediksi soal + pembahasan</div>
+    </button>
+    <button data-mode="flashcard" class="menu-btn bg-white border-2 border-transparent rounded-2xl p-4 text-left shadow-sm hover:shadow">
+      <div class="text-2xl">🃏</div><div class="font-bold mt-1">Flashcard</div>
+      <div class="text-xs text-slate-500">Kartu tanya-jawab siap hafal</div>
+    </button>
+    <button data-mode="socratic" class="menu-btn bg-white border-2 border-transparent rounded-2xl p-4 text-left shadow-sm hover:shadow">
+      <div class="text-2xl">🧭</div><div class="font-bold mt-1">Tutor Socratic</div>
+      <div class="text-xs text-slate-500">Dipandu pertanyaan sampai paham</div>
+    </button>
   </nav>
 
   <!-- Panel gambar -->
@@ -146,6 +186,16 @@ const MODES = {
   "soal":      { judul: "Pecahkan Soal", desc: "Ambil foto soal apa pun (SD sampai kuliah), AI akan menyelesaikannya langkah demi langkah." },
   "rangkuman": { judul: "Buat Rangkuman", desc: "Foto halaman buku, AI akan mengambil intisarinya." },
   "inggris":   { judul: "Alat Bahasa Inggris", desc: "Foto teks bahasa Inggris, AI akan menerjemahkan dan menjelaskannya." },
+  "koreksi": { judul: "Koreksi Jawaban Siswa", desc: "Foto jawaban siswa, AI menilai benar/salah per langkah dan memberi nilai." },
+  "rpp": { judul: "RPP / Modul Ajar", desc: "Foto materi/topik, AI menyusun RPP siap cetak." },
+  "bank-soal": { judul: "Bank Soal per Bab", desc: "Foto bab buku, AI membuat bank soal bertingkat + kunci." },
+  "kuis": { judul: "Kuis Kilat", desc: "Foto materi, AI membuat 10 soal pilihan ganda + kunci." },
+  "jelaskan": { judul: "Penjelasan Ulang", desc: "Foto materi sulit, AI menjelaskannya dengan cerita perumpamaan." },
+  "latihan-inggris": { judul: "Latihan Bahasa Inggris", desc: "Foto teks/kalimat Inggris, AI memberi latihan dan koreksi." },
+  "peta-konsep": { judul: "Rangkuman + Peta Konsep", desc: "Foto halaman buku, AI membuat rangkuman dan peta konsep." },
+  "persiapan-ujian": { judul: "Persiapan Ujian", desc: "Foto materi acuan, AI membuat prediksi soal + pembahasan." },
+  "flashcard": { judul: "Flashcard", desc: "Foto materi, AI membuat kartu tanya-jawab siap hafal." },
+  "socratic": { judul: "Tutor Socratic", desc: "Foto soal/materi, AI memandu dengan pertanyaan bertahap sampai paham." },
 };
 let modeAktif = "soal";
 let gambarBase64 = null, gambarMime = "image/jpeg", hasilMarkdown = "";
