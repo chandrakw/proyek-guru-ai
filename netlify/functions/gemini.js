@@ -283,6 +283,16 @@ exports.handler = async (event) => {
   }
 
   const kacau = (t) => /tunggu|mari hitung ulang|belum pas|tidak memenuhi|koreksi|maaf|seharusnya|tidak cocok/i.test(t || "");
+  if (mode === "soal") {
+    // Tahap salin khusus: baca foto persis dulu, baru hitung dari salinan.
+    const salin = await tanyaGemini(apiKey, "salin-soal", [
+      { text: "Salin soal pada gambar ini PERSIS apa adanya, tanpa menyelesaikan. Baca tiap simbol satu per satu: pengali di depan log BUKAN basis dan TIDAK BOLEH hilang, angka kecil kiri atas log adalah basis, pangkat, indeks, dan pilihan jawaban A-E salin persis. Keluarkan hanya salinan soal dan pilihannya." },
+      parts[1],
+    ], 6000, [MODEL_CADANGAN, MODEL]);
+    if (!salin.error && salin.text.trim()) {
+      parts[0] = { text: PROMPTS.soal + "\n\nSALINAN SOAL DARI FOTO (pegang salinan ini persis, jangan mengubah angka/simbolnya):\n" + salin.text };
+    }
+  }
   for (let percobaan = 0; percobaan < 2; percobaan++) {
   let hasil = await tanyaGemini(apiKey, mode, parts, 8000);
   if (hasil.error) {
