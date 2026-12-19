@@ -136,6 +136,55 @@ async function tanyaGemini(apiKey, mode, parts, batasMs, urutanModel, tenggat) {
   return { error: terakhir };
 }
 
+
+// Cadangan provider gratis lain (OpenAI-compatible, bisa membaca foto).
+// Aktif hanya bila key-nya dipasang di Netlify: GROQ_API_KEY / OPENROUTER_API_KEY.
+async function tanyaCadangan(mode, parts, batasMs) {
+  const provider = [
+    process.env.GROQ_API_KEY && {
+      nama: "Groq",
+      url: "https://api.groq.com/openai/v1/chat/completions",
+      key: process.env.GROQ_API_KEY,
+      model: process.env.GROQ_MODEL || "meta-llama/llama-4-scout-17b-16e-instruct",
+    },
+    process.env.OPENROUTER_API_KEY && {
+      nama: "OpenRouter",
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      key: process.env.OPENROUTER_API_KEY,
+      model: process.env.OPENROUTER_MODEL || "google/gemini-2.0-flash-exp:free",
+    },
+  ].filter(Boolean);
+  if (!provider.length) return null;
+  const content = parts.map((p) =>
+    p.text
+      ? { type: "text", text: p.text }
+      : { type: "image_url", image_url: { url: `data:${p.inline_data.mime_type};base64,${p.inline_data.data}` } }
+  );
+  for (const pr of provider) {
+    try {
+      const res = await fetch(pr.url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${pr.key}` },
+        body: JSON.stringify({
+          model: pr.model,
+          temperature: 0,
+          max_tokens: 3072,
+          messages: [{ role: "user", content }],
+        }),
+        signal: AbortSignal.timeout(batasMs),
+      });
+      const data = await res.json().catch(() => ({}));
+      const text = data && data.choices && data.choices[0] && data.choices[0].message
+        ? data.choices[0].message.content || "" : "";
+      if (res.ok && text.trim()) return { text };
+      console.error(`Cadangan ${pr.nama} mode=${mode} status=${res.status}`);
+    } catch (e) {
+      console.error(`Cadangan ${pr.nama} gagal mode=${mode}: ${e.message}`);
+    }
+  }
+  return null;
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") return json(405, { error: "Metode tidak didukung." });
 
@@ -213,8 +262,12 @@ exports.handler = async (event) => {
     return json(400, { error: "Mode tidak dikenal." });
   }
 
-  const hasil = await tanyaGemini(apiKey, mode, parts, 10000);
-  if (hasil.error) return json(502, { error: hasil.error });
+  let hasil = await tanyaGemini(apiKey, mode, parts, 10000);
+  if (hasil.error) {
+    const cadangan = await tanyaCadangan(mode, parts, 8000);
+    if (cadangan) hasil = cadangan;
+    else return json(502, { error: hasil.error });
+  }
   if (mode === "soal") {
     // Jawaban pasti = hasil cek lagi: verifikasi jawaban pertama, keluarkan versi tercek saja.
     const cek = await tanyaGemini(apiKey, "cek-jawaban", [
