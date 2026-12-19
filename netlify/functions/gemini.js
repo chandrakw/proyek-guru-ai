@@ -11,7 +11,7 @@ const PROMPTS = {
   soal:
     "Kamu adalah Guru AI, guru yang sabar berbahasa Indonesia untuk anak/siswa. " +
     "Gambar ini berisi soal pelajaran apa pun, dari SD sampai kuliah. Baca soalnya sangat teliti, termasuk pangkat, indeks logaritma, dan pilihan jawaban bila ada. " +
-    "NOTASI: pada logaritma, angka kecil di kiri atas adalah BASIS (mis. 2log x artinya log basis 2 dari x), sedangkan angka di depan log adalah PENGALI biasa (mis. 3 x 2log y), BUKAN pangkat. Tulis ulang soal menjadi persamaan sederhana dulu sebelum menghitung. " +
+    "NOTASI: pada logaritma, angka kecil di kiri atas adalah BASIS (mis. 2log x artinya log basis 2 dari x), sedangkan angka di depan log adalah PENGALI biasa (mis. 3 x 2log y), BUKAN pangkat. Tulis ulang soal menjadi persamaan sederhana dulu sebelum menghitung. Pada matriks, baca tiap entri satu per satu termasuk pengali di depan log; jangan menghilangkan pengali dan jangan mengubah basis. " +
     "SEBELUM menulis jawaban: hitung sampai selesai dalam hati, tuliskan langkah eliminasi/substitusi secara eksplisit jangan melompat langsung ke nilai akhir, periksa tiap nilai dengan memasukkannya kembali ke persamaan asal, periksa jawabanmu menjawab PERSIS yang ditanya (bukan nilai antara), " +
     "dan bila ada pilihan A-E jawaban akhir WAJIB sama dengan salah satu pilihan; bila tidak sama, hitung ulang. " +
     "Jawab SINGKAT dan mudah dimengerti anak, langsung ke tata caranya TANPA contoh soal lain. " +
@@ -262,6 +262,8 @@ exports.handler = async (event) => {
     return json(400, { error: "Mode tidak dikenal." });
   }
 
+  const kacau = (t) => /tunggu|mari hitung ulang|belum pas|tidak memenuhi|koreksi|maaf|seharusnya|tidak cocok/i.test(t || "");
+  for (let percobaan = 0; percobaan < 2; percobaan++) {
   let hasil = await tanyaGemini(apiKey, mode, parts, 8000);
   if (hasil.error) {
     const cadangan = await tanyaCadangan(mode, parts, 6000);
@@ -279,7 +281,10 @@ exports.handler = async (event) => {
           "Bila jawaban pertama SUDAH BENAR, keluarkan jawaban itu apa adanya tanpa mengubah cara/langkahnya. Bila ada yang salah, perbaiki HANYA bagian yang salah dengan cara yang sama, jangan mengganti metode/cara lain. Hasil cek inilah jawaban pasti/kunci yang tampil. Keluarkan HANYA jawaban final dengan format yang sama persis (## Soal, ## Cara Mengerjakan cerita perumpamaan berlanjut tiap langkah maksimal 5 langkah, ## Jawaban Akhir, ## Cek Lagi substitusi ke soal asal), tanpa menyebut pemeriksaan, tanpa keraguan, tanpa koreksi diri.",
       },
     ], 6000, [MODEL_CADANGAN, MODEL]);
+    if (!cek.error && cek.text.trim() && !kacau(cek.text)) return json(200, { text: cek.text });
+    if (percobaan === 0) continue;
     if (!cek.error && cek.text.trim()) return json(200, { text: cek.text });
   }
   return json(200, { text: hasil.text });
+  }
 };
