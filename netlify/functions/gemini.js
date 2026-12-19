@@ -262,9 +262,9 @@ exports.handler = async (event) => {
     return json(400, { error: "Mode tidak dikenal." });
   }
 
-  let hasil = await tanyaGemini(apiKey, mode, parts, 10000);
+  let hasil = await tanyaGemini(apiKey, mode, parts, 8000);
   if (hasil.error) {
-    const cadangan = await tanyaCadangan(mode, parts, 8000);
+    const cadangan = await tanyaCadangan(mode, parts, 6000);
     if (cadangan) hasil = cadangan;
     else return json(502, { error: hasil.error });
   }
@@ -278,7 +278,7 @@ exports.handler = async (event) => {
           "\n\nPeriksa dengan teliti: salinan soal, tiap langkah hitung, dan masukkan jawaban akhir kembali ke soal/persamaan asal. " +
           "Bila jawaban pertama SUDAH BENAR, keluarkan jawaban itu apa adanya tanpa mengubah cara/langkahnya. Bila ada yang salah, perbaiki HANYA bagian yang salah dengan cara yang sama, jangan mengganti metode/cara lain. Hasil cek inilah jawaban pasti/kunci yang tampil. Keluarkan HANYA jawaban final dengan format yang sama persis (## Soal, ## Cara Mengerjakan cerita perumpamaan berlanjut tiap langkah maksimal 5 langkah, ## Jawaban Akhir, ## Cek Lagi substitusi ke soal asal), tanpa menyebut pemeriksaan, tanpa keraguan, tanpa koreksi diri.",
       },
-    ], 8000, [MODEL_CADANGAN, MODEL]);
+    ], 6000, [MODEL_CADANGAN, MODEL]);
     if (!cek.error && cek.text.trim()) return json(200, { text: cek.text });
   }
   return json(200, { text: hasil.text });
